@@ -1,0 +1,18 @@
+--- a/robo_trace_openssl_plugin/src/encryption/partial/forward.cpp	2026-12-19 00:44:41.392830864 +0100
++++ b/robo_trace_openssl_plugin/src/encryption/partial/forward.cpp	2026-12-19 00:44:41.402830931 +0100
+@@ -247,7 +247,14 @@
+             if (sub_encryption_tree == nullptr) {
+                 // Nothing will be encrypted from this point on, so we can use the default method
+                 // without all the checks and stuff. 
+-                robo_trace::processing::Translation::serialize(msg_template, builder, stream);
++                // Replication fix: serialize into a sub-document named after the field; writing
++                // into the parent builder flattened e.g. Image.header into the top level, so the
++                // replayed message lost seq/stamp/frame_id.
++                builder.append(bsoncxx::builder::basic::kvp(name,
++                    [&msg_template, stream](bsoncxx::builder::basic::sub_document sub_document_builder) {
++                        robo_trace::processing::Translation::serialize(msg_template, sub_document_builder, stream);
++                    }
++                ));
+             } else {
+                 builder.append(bsoncxx::builder::basic::kvp(name, 
+                     [this, &msg_template, &sub_encryption_tree, stream MODULE_PARTIAL_ENCRYPTION_INSERT_ON_OFFLOADING(COMMA &stream_handler)](bsoncxx::builder::basic::sub_document sub_document_builder) mutable {
