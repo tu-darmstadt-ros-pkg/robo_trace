@@ -1,0 +1,101 @@
+--- a/robo_trace_openssl_plugin/src/encryption/partial/backward.cpp	2026-12-19 00:42:00.185753809 +0100
++++ b/robo_trace_openssl_plugin/src/encryption/partial/backward.cpp	2026-12-19 00:42:00.197753889 +0100
+@@ -2,6 +2,7 @@
+ #include "robo_trace_openssl_plugin/encryption/partial/backward.hpp"
+ // Std
+ #include <algorithm>
++#include <memory>
+ #include <string>
+ #include <stdexcept>
+ // OpenSSL
+@@ -21,6 +22,19 @@
+ 
+ namespace robo_trace::plugin::open_ssl {
+ 
++namespace {
++// Replication fix: fromStream() returns a heap-allocated ArrayMessage pointer. Assigning that
++// pointer to a Message& picked Message::operator=(bool) (pointer -> bool conversion), which throws
++// "Can not assign a boolean to a non-boolean ValueMessage!" when an encrypted array (e.g.
++// sensor_msgs/Image.data) is replayed. Copy the decrypted array instead and free it.
++template <typename ArrayType>
++void assignDecryptedArray(ros_babel_fish::Message& target, ArrayType* decrypted) {
++    std::unique_ptr<ArrayType> owned(decrypted);
++    owned->detachFromStream();
++    target = *owned;
++}
++}
++
+ PartialEncryptionBackwardProcessor::PartialEncryptionBackwardProcessor(const PartialEncryptionModuleConfiguration::Ptr& configuration, const KeyManager::Ptr& key_manager, const ros_babel_fish::DescriptionProvider::Ptr& message_description_provider, const robo_trace::store::Container::Ptr& metadata) 
+ : m_configuration(configuration), m_key_manager(key_manager) {
+     ROS_INFO_STREAM("Construct.");
+@@ -294,55 +308,55 @@
+                     switch (sub_template->array.element_type) {
+ 
+                         case ros_babel_fish::MessageTypes::Bool:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Bool>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Bool>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                             
+                         case ros_babel_fish::MessageTypes::UInt8:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt8>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt8>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::UInt16:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt16>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt16>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::UInt32:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::UInt64:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::UInt64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+ 
+                         case ros_babel_fish::MessageTypes::Int8:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int8>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int8>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::Int16:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int16>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int16>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::Int32:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::Int64:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Int64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+ 
+                         case ros_babel_fish::MessageTypes::Float32:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Float32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Float32>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::Float64:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Float64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Float64>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+ 
+                         case ros_babel_fish::MessageTypes::String:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::String>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::String>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                             
+                         case ros_babel_fish::MessageTypes::Time:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Time>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Time>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+                         case ros_babel_fish::MessageTypes::Duration:
+-                            deserialized[name] = ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Duration>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::ArrayMessage<ros_babel_fish::message_type_traits::value_type<ros_babel_fish::MessageTypes::Duration>::value>::fromStream(length, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break;
+ 
+                         case ros_babel_fish::MessageTypes::Compound:
+-                            deserialized[name] = ros_babel_fish::CompoundArrayMessage::fromStream(length, sub_template->array.element_template, &m_decryption_buffer[0], decrypted_length, bytes_read);
++                            assignDecryptedArray(deserialized[name], ros_babel_fish::CompoundArrayMessage::fromStream(length, sub_template->array.element_template, &m_decryption_buffer[0], decrypted_length, bytes_read));
+                             break; 
+ 
+                         case ros_babel_fish::MessageTypes::Array:

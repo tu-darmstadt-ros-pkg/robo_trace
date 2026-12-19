@@ -1,0 +1,21 @@
+--- a/robo_trace/src/processing/translation/translator.cpp	2026-12-19 00:30:44.314277026 +0100
++++ b/robo_trace/src/processing/translation/translator.cpp	2026-12-19 00:30:44.325277098 +0100
+@@ -324,6 +324,18 @@
+ 
+ void Translation::advance(const ros_babel_fish::MessageTemplate::ConstPtr& msg_template, const uint8_t** stream) {
+ 
++    // Replication fix: advance() only iterates over compound members, so a non-compound
++    // template (e.g. the encryption target sensor_msgs/Image.data) advanced by 0 bytes and the
++    // partial encryption stage encrypted (and stored) an empty block instead of the field.
++    if (msg_template->type != ros_babel_fish::MessageTypes::Compound) {
++        ros_babel_fish::MessageTemplate::Ptr wrapper = std::make_shared<ros_babel_fish::MessageTemplate>();
++        wrapper->type = ros_babel_fish::MessageTypes::Compound;
++        wrapper->compound.names.push_back("field");
++        wrapper->compound.types.push_back(msg_template);
++        Translation::advance(wrapper, stream);
++        return;
++    }
++
+     for (size_t idx = 0; idx < msg_template->compound.names.size(); ++idx) {
+         
+         const ros_babel_fish::MessageTemplate::ConstPtr& sub_template = msg_template->compound.types[idx];        
